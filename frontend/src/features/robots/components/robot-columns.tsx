@@ -8,6 +8,7 @@ import { truncateUuid } from "@/lib/format";
 import { ROBOT_STATUS, USER_ROLE } from "@/lib/status/constants";
 
 import { Button } from "@/components/ui/button";
+import { DataTableColumnHeader } from "@/components/ui/data-table-column-header";
 import {
   Tooltip,
   TooltipContent,
@@ -24,7 +25,6 @@ import {
   QueueTaskButton,
 } from "@/features/robots";
 
-import { DataTableColumnHeader } from "./data-table-column-header";
 import { GateStatusBadgeInRobotList } from "./gate-status-badge";
 import { useRobotsStatus } from "../contexts/robots-status-context";
 

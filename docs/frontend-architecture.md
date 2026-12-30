@@ -109,13 +109,13 @@ features -> components
 lib/api -> generated, auth
 ```
 
-`lib` contains app-wide non-UI code and must not import concrete `app`, `features`, or `components` modules. Feature-specific helpers belong in `features/*/lib`. Cross-feature imports should go through a small public API from the target feature.
+`lib` contains app-wide non-UI code and must not import concrete `app`, `features`, or `components` modules. Feature-specific helpers belong in `features/*/lib`. Cross-feature imports must go through the target feature's `index.ts` (`@/features/tasks`, not `@/features/tasks/hooks/...`); `lint:boundaries` enforces this. Route entrypoints under `app` may import a page component directly.
 
 Use `app/**/page.tsx` and `app/**/layout.tsx` as thin route entrypoints. Prefer `features/*/components` for feature-owned page composition and `components/layout` for app shell components such as navigation. Avoid adding `app/**/_components` unless the component is tiny route glue that cannot reasonably belong to a feature or app-wide library area.
 
 ### Component Placement
 
-- `components/ui`: shadcn-style primitives such as `Button`, `Dialog`, `Table`, and `DropdownMenu`.
+- `components/ui`: shadcn-style primitives such as `Button`, `Dialog`, `Table`, and `DropdownMenu`, plus domain-neutral composites such as `DataTableColumnHeader`.
 - `components/layout`: app shell components such as `TopNav`, navigation items, and user menu composition. App shell components may compose feature state such as the current user menu.
 - `features/*/components`: feature-owned UI, including page-level composition such as list pages, export menus, and teleoperation screens. Feature modules do not have to map 1:1 to pages; capability modules such as `reporting` are allowed.
 - `app/**`: route entrypoints, route groups, layouts, and API routes. Keep route-local components rare and small.

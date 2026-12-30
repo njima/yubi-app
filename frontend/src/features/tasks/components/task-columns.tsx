@@ -9,13 +9,13 @@ import { truncateUuid } from "@/lib/format";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DataTableColumnHeader } from "@/components/ui/data-table-column-header";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-import { DataTableColumnHeader } from "./data-table-column-header";
 import { EditTaskDialog } from "./edit-task-dialog";
 import { TagCategoryBadge } from "./tag-category-badge";
 import { TaskDifficultyBadge } from "./task-difficulty-badge";

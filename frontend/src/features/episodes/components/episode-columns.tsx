@@ -9,8 +9,7 @@ import { schemas } from "@/lib/api/generated/api";
 import { formatDateTime } from "@/lib/date-utils";
 
 import { Button } from "@/components/ui/button";
-
-import { DataTableColumnHeader } from "@/features/tasks/components/data-table-column-header";
+import { DataTableColumnHeader } from "@/components/ui/data-table-column-header";
 
 import { EditEpisodeDialog } from "./edit-episode-dialog";
 import { EpisodeStatusBadge } from "./episode-status-badge";
