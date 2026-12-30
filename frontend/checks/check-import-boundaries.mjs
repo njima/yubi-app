@@ -63,7 +63,9 @@ const rules = [
 // Resolves "@/..." and relative specifiers to a path under src, so that
 // "../../tasks/hooks/x" is checked the same way as "@/features/tasks/hooks/x".
 function resolveSpecifier(specifier, file) {
-  if (specifier.startsWith("@/")) return specifier.slice(2);
+  if (specifier.startsWith("@/")) {
+    return path.posix.normalize(specifier.slice(2));
+  }
   if (specifier.startsWith(".")) {
     return relative(path.resolve(path.dirname(file), specifier));
   }
