@@ -54,6 +54,13 @@ go.work.sum
 # Agent-local instructions
 AGENTS.md
 
+# Local scratch output
+/tmp/
+/output/
+
+# Delve debug binaries
+__debug_bin*
+
 
 backend/tmp
 
