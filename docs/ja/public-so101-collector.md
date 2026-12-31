@@ -19,6 +19,8 @@ public SO101 collector は、guest がアクセスできる workflow です。
 5. local recording を開始・停止する。
 6. local JSON manifest を download する。
 
+手順 2、3、5 は、実際の agent に接続していても browser 内の simulation です。robot は動かず、まだ何も記録されません。download される manifest には `"simulated": true` が入ります。
+
 local agent の default は以下です。
 
 ```text
@@ -52,6 +54,14 @@ GET /health
   "capabilities": ["health"]
 }
 ```
+
+agent は web app とは別の origin で動くため、`/health` の response には、web app の origin を許可する `Access-Control-Allow-Origin` header が必要です。`*` ではなく、origin を明示することを推奨します。例:
+
+```text
+Access-Control-Allow-Origin: http://localhost:3000
+```
+
+この header がないと browser が response を block し、agent が起動していても、確認結果は「not reachable」と表示されます。
 
 残りの workflow は、以下を公開する local HTTP/WebSocket bridge で支える予定です。
 

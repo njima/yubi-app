@@ -1,6 +1,7 @@
 import {
   DEFAULT_LOCAL_AGENT_BASE_URL,
   buildLocalAgentUrl,
+  checkLocalAgentHealth,
   normalizeLocalAgentHealth,
   type LocalAgentHealthResponse,
 } from "./local-agent-client";
@@ -77,3 +78,44 @@ if (
 if (normalizeLocalAgentHealth(null).status !== "unavailable") {
   throw new Error("non-object health response should be unavailable");
 }
+
+async function testHealthRequests() {
+  const invalidJson = await checkLocalAgentHealth({
+    fetcher: async () => new Response("<html></html>", { status: 200 }),
+  });
+  if (
+    invalidJson.status !== "unavailable" ||
+    invalidJson.message !== "Local agent response was not valid."
+  ) {
+    throw new Error("invalid JSON should be reported as an invalid response");
+  }
+
+  const bodyTimeout = await checkLocalAgentHealth({
+    timeoutMs: 10,
+    fetcher: async (_input, init) => {
+      const signal = init?.signal;
+      const body = new ReadableStream({
+        start(controller) {
+          signal?.addEventListener("abort", () =>
+            controller.error(signal.reason)
+          );
+        },
+      });
+      return new Response(body, { status: 200 });
+    },
+  });
+  if (bodyTimeout.status !== "timeout") {
+    throw new Error("timeout while reading the body should be a timeout");
+  }
+
+  const unreachable = await checkLocalAgentHealth({
+    fetcher: async () => {
+      throw new TypeError("Failed to fetch");
+    },
+  });
+  if (unreachable.message !== "Local agent is not reachable.") {
+    throw new Error("network failure should be reported as not reachable");
+  }
+}
+
+void testHealthRequests();

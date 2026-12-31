@@ -135,13 +135,17 @@ export async function checkLocalAgentHealth({
       };
     }
 
+    // response.json() throws a SyntaxError when the body is not valid JSON.
+    const isInvalidJson = error instanceof SyntaxError;
     return {
       status: "unavailable",
       name: "local-agent",
       version: "unknown",
       robotType: "unknown",
       capabilities: [],
-      message: "Local agent is not reachable.",
+      message: isInvalidJson
+        ? "Local agent response was not valid."
+        : "Local agent is not reachable.",
     };
   } finally {
     globalThis.clearTimeout(timeout);

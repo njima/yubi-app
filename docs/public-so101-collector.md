@@ -19,6 +19,8 @@ The current screen is a frontend-only shell that checks a local agent health end
 5. Start and stop a local recording.
 6. Download a local JSON manifest.
 
+Steps 2, 3 and 5 are simulated in the browser, even when a real agent is connected: no robot is moved and nothing is recorded yet. The downloaded manifest contains `"simulated": true`.
+
 The local agent defaults to:
 
 ```text
@@ -52,6 +54,14 @@ Expected response shape:
   "capabilities": ["health"]
 }
 ```
+
+The agent runs on a different origin from the web app, so the `/health` response must include an `Access-Control-Allow-Origin` header that allows the web app's origin. Prefer an explicit origin over `*`, for example:
+
+```text
+Access-Control-Allow-Origin: http://localhost:3000
+```
+
+Without this header, the browser blocks the response and the check shows the agent as not reachable, even if it is running.
 
 The remaining workflow will be backed by a local HTTP/WebSocket bridge exposing:
 

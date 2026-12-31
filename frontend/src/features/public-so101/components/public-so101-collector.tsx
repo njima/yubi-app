@@ -139,6 +139,7 @@ export function PublicSo101Collector() {
     const manifest = {
       robot_type: "so101",
       mode: "public_guest",
+      simulated: true,
       storage: "local_only",
       task_name: state.taskName,
       motor_check: state.motorCheck,
@@ -305,7 +306,10 @@ export function PublicSo101Collector() {
                 </Card>
               </TabsContent>
 
-              <TabsContent value="checks">
+              <TabsContent value="checks" className="space-y-4">
+                <SimulatedNotice>
+                  These checks are simulated. No robot is moved or measured yet.
+                </SimulatedNotice>
                 <div className="grid gap-4 xl:grid-cols-2">
                   <ActionCard
                     icon={<Gauge className="h-5 w-5" />}
@@ -337,6 +341,10 @@ export function PublicSo101Collector() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    <SimulatedNotice>
+                      Teleoperation and recording are simulated. No robot is
+                      moved and nothing is recorded yet.
+                    </SimulatedNotice>
                     <div className="grid gap-3 sm:grid-cols-3">
                       {genericTasks.map((task) => (
                         <button
@@ -391,6 +399,10 @@ export function PublicSo101Collector() {
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
+                      <SimulatedNotice>
+                        This manifest comes from a simulated session. No robot
+                        was moved and nothing was recorded.
+                      </SimulatedNotice>
                       <p className="text-sm font-medium">
                         {canDownload
                           ? "A local manifest is ready."
@@ -479,6 +491,15 @@ function AgentNotice({ state }: { state: WorkflowState }) {
       {state.agentHealth?.message ??
         "Local agent is not ready for SO101 collection."}
     </p>
+  );
+}
+
+function SimulatedNotice({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
+      <Badge variant="outline">Simulated</Badge>
+      <p>{children}</p>
+    </div>
   );
 }
 
