@@ -16,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type AgentState = "offline" | "connected";
+import {
+  checkLocalAgentHealth,
+  getLocalAgentBaseUrl,
+  type LocalAgentHealth,
+} from "../lib/local-agent-client";
+
+type AgentState =
+  | "offline"
+  | "connecting"
+  | "connected"
+  | "unavailable"
+  | "unsupported";
 type StepState = "idle" | "running" | "done";
 type RecordingState = "idle" | "recording" | "ready";
 
@@ -36,6 +47,7 @@ interface WorkflowState {
   calibration: StepState;
   recording: RecordingState;
   taskName: string;
+  agentHealth?: LocalAgentHealth;
 }
 
 const defaultTask = "Pick and place household object";
@@ -56,6 +68,7 @@ const defaultState: WorkflowState = {
 
 export function PublicSo101Collector() {
   const [state, setState] = useState<WorkflowState>(defaultState);
+  const latestConnectionId = useRef(0);
 
   const canRunChecks = state.agent === "connected";
   const canTeleoperate =
@@ -73,8 +86,22 @@ export function PublicSo101Collector() {
     ].filter(Boolean).length;
   }, [state]);
 
-  function connectAgent() {
-    setState((current) => ({ ...current, agent: "connected" }));
+  async function connectAgent() {
+    const connectionId = ++latestConnectionId.current;
+    setState((current) => ({
+      ...current,
+      agent: "connecting",
+      agentHealth: undefined,
+    }));
+
+    const health = await checkLocalAgentHealth();
+    // Ignore responses that arrive after a reset or a newer connection attempt.
+    if (connectionId !== latestConnectionId.current) return;
+    setState((current) => ({
+      ...current,
+      agent: agentStateFromHealth(health),
+      agentHealth: health,
+    }));
   }
 
   function runMotorCheck() {
@@ -104,6 +131,7 @@ export function PublicSo101Collector() {
   }
 
   function resetWorkflow() {
+    latestConnectionId.current += 1;
     setState(defaultState);
   }
 
@@ -111,6 +139,7 @@ export function PublicSo101Collector() {
     const manifest = {
       robot_type: "so101",
       mode: "public_guest",
+      simulated: true,
       storage: "local_only",
       task_name: state.taskName,
       motor_check: state.motorCheck,
@@ -153,9 +182,7 @@ export function PublicSo101Collector() {
             <Badge
               variant={state.agent === "connected" ? "success" : "outline"}
             >
-              {state.agent === "connected"
-                ? "Agent connected"
-                : "Agent offline"}
+              {agentBadgeLabel(state.agent)}
             </Badge>
             <Button variant="outline" asChild>
               <Link href="/login">
@@ -241,22 +268,34 @@ export function PublicSo101Collector() {
                     <div className="space-y-3">
                       <p className="text-sm text-gray-600 dark:text-gray-400">
                         The browser connects to a local SO101 bridge. This shell
-                        uses a mocked connection until the LeRobot bridge
-                        contract is wired in.
+                        checks the local agent health endpoint before enabling
+                        SO101 workflow steps.
                       </p>
                       <div className="grid gap-2 text-sm sm:grid-cols-3">
-                        <Metric label="Bridge" value="mock-local" />
-                        <Metric label="Robot" value="SO101" />
+                        <Metric
+                          label="Bridge"
+                          value={state.agentHealth?.name ?? "local-agent"}
+                        />
+                        <Metric
+                          label="Robot"
+                          value={state.agentHealth?.robotType ?? "SO101"}
+                        />
                         <Metric label="Storage" value="Local" />
                       </div>
+                      <AgentNotice state={state} />
                     </div>
                     <div className="flex flex-col gap-2">
                       <Button
                         onClick={connectAgent}
-                        disabled={state.agent === "connected"}
+                        disabled={
+                          state.agent === "connected" ||
+                          state.agent === "connecting"
+                        }
                       >
                         <Cable className="h-4 w-4" />
-                        Connect agent
+                        {state.agent === "connecting"
+                          ? "Connecting..."
+                          : "Connect agent"}
                       </Button>
                       <Button variant="outline" onClick={resetWorkflow}>
                         <RotateCcw className="h-4 w-4" />
@@ -267,7 +306,10 @@ export function PublicSo101Collector() {
                 </Card>
               </TabsContent>
 
-              <TabsContent value="checks">
+              <TabsContent value="checks" className="space-y-4">
+                <SimulatedNotice>
+                  These checks are simulated. No robot is moved or measured yet.
+                </SimulatedNotice>
                 <div className="grid gap-4 xl:grid-cols-2">
                   <ActionCard
                     icon={<Gauge className="h-5 w-5" />}
@@ -299,6 +341,10 @@ export function PublicSo101Collector() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    <SimulatedNotice>
+                      Teleoperation and recording are simulated. No robot is
+                      moved and nothing is recorded yet.
+                    </SimulatedNotice>
                     <div className="grid gap-3 sm:grid-cols-3">
                       {genericTasks.map((task) => (
                         <button
@@ -353,6 +399,10 @@ export function PublicSo101Collector() {
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
+                      <SimulatedNotice>
+                        This manifest comes from a simulated session. No robot
+                        was moved and nothing was recorded.
+                      </SimulatedNotice>
                       <p className="text-sm font-medium">
                         {canDownload
                           ? "A local manifest is ready."
@@ -411,6 +461,48 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
+function AgentNotice({ state }: { state: WorkflowState }) {
+  if (state.agent === "offline") {
+    return (
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Waiting for a local agent at {getLocalAgentBaseUrl()}.
+      </p>
+    );
+  }
+
+  if (state.agent === "connecting") {
+    return (
+      <p className="text-sm text-blue-700 dark:text-blue-300">
+        Checking local agent health...
+      </p>
+    );
+  }
+
+  if (state.agent === "connected") {
+    return (
+      <p className="text-sm text-emerald-700 dark:text-emerald-300">
+        {state.agentHealth?.message ?? "SO101 local agent is ready."}
+      </p>
+    );
+  }
+
+  return (
+    <p className="text-sm text-red-700 dark:text-red-300">
+      {state.agentHealth?.message ??
+        "Local agent is not ready for SO101 collection."}
+    </p>
+  );
+}
+
+function SimulatedNotice({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
+      <Badge variant="outline">Simulated</Badge>
+      <p>{children}</p>
+    </div>
+  );
+}
+
 function ActionCard({
   icon,
   title,
@@ -460,4 +552,29 @@ function StatusBadge({ state }: { state: StepState | RecordingState }) {
     return <Badge variant="info">Running</Badge>;
   }
   return <Badge variant="outline">Idle</Badge>;
+}
+
+function agentStateFromHealth(health: LocalAgentHealth): AgentState {
+  if (health.status === "available") {
+    return "connected";
+  }
+  if (health.status === "unsupported") {
+    return "unsupported";
+  }
+  return "unavailable";
+}
+
+function agentBadgeLabel(state: AgentState) {
+  switch (state) {
+    case "connected":
+      return "Agent connected";
+    case "connecting":
+      return "Agent connecting";
+    case "unsupported":
+      return "Agent unsupported";
+    case "unavailable":
+      return "Agent unavailable";
+    case "offline":
+      return "Agent offline";
+  }
 }
