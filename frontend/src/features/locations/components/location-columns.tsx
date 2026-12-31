@@ -8,8 +8,8 @@ import { schemas } from "@/lib/api/generated/api";
 import { truncateUuid } from "@/lib/format";
 
 import { Button } from "@/components/ui/button";
+import { DataTableColumnHeader } from "@/components/ui/data-table-column-header";
 
-import { DataTableColumnHeader } from "./data-table-column-header";
 import { DeleteLocationDialog } from "./delete-location-dialog";
 import { EditLocationDialog } from "./edit-location-dialog";
 

@@ -47,7 +47,30 @@ const rules = [
       specifier === "@/components" ||
       specifier.startsWith("@/components/"),
   },
+  {
+    name: "features must import other features through their index.ts",
+    appliesTo: (file) => relative(file).startsWith("features/"),
+    forbidden: (specifier, file) => {
+      const target = resolveSpecifier(specifier, file);
+      if (!target?.startsWith("features/")) return false;
+      const [, targetFeature, ...internalPath] = target.split("/");
+      const [, ownFeature] = relative(file).split("/");
+      return targetFeature !== ownFeature && internalPath.length > 0;
+    },
+  },
 ];
+
+// Resolves "@/..." and relative specifiers to a path under src, so that
+// "../../tasks/hooks/x" is checked the same way as "@/features/tasks/hooks/x".
+function resolveSpecifier(specifier, file) {
+  if (specifier.startsWith("@/")) {
+    return path.posix.normalize(specifier.slice(2));
+  }
+  if (specifier.startsWith(".")) {
+    return relative(path.resolve(path.dirname(file), specifier));
+  }
+  return null;
+}
 
 function relative(file) {
   return path.relative(srcRoot, file).replaceAll(path.sep, "/");
@@ -93,7 +116,7 @@ for (const file of files) {
   const specifiers = extractImportSpecifiers(source);
   for (const specifier of specifiers) {
     for (const rule of rules) {
-      if (rule.appliesTo(file) && rule.forbidden(specifier)) {
+      if (rule.appliesTo(file) && rule.forbidden(specifier, file)) {
         violations.push(
           `${relative(file)} imports ${specifier} (${rule.name})`
         );

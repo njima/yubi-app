@@ -109,13 +109,13 @@ features -> components
 lib/api -> generated, auth
 ```
 
-`lib` は app-wide non-UI code を置く場所で、concrete な `app`、`features`、`components` modules を import しません。feature-specific helpers は `features/*/lib` に置きます。feature 間の import は、target feature の小さな public API 経由にします。
+`lib` は app-wide non-UI code を置く場所で、concrete な `app`、`features`、`components` modules を import しません。feature-specific helpers は `features/*/lib` に置きます。feature 間の import は、必ず target feature の `index.ts` 経由にします（`@/features/tasks/hooks/...` ではなく `@/features/tasks`）。この規則は `lint:boundaries` で検査します。`app` 配下の route entrypoint は page component を直接 import できます。
 
 `app/**/page.tsx` と `app/**/layout.tsx` は薄い route entrypoint として扱います。feature-owned page composition は `features/*/components`、navigation などの app shell components は `components/layout` に置きます。`app/**/_components` は、feature や app-wide library area に自然に置けない小さな route glue に限ります。
 
 ### Component Placement
 
-- `components/ui`: `Button`、`Dialog`、`Table`、`DropdownMenu` などの shadcn-style primitives。
+- `components/ui`: `Button`、`Dialog`、`Table`、`DropdownMenu` などの shadcn-style primitives と、`DataTableColumnHeader` のような domain に依存しない複合部品。
 - `components/layout`: `TopNav`、navigation items、user menu composition などの app shell components。app shell components は current user menu などの feature state を compose できます。
 - `features/*/components`: list pages、export menus、teleoperation screens を含む feature-owned UI。feature modules は page と 1:1 でなくてもよく、`reporting` のような capability modules も許容します。
 - `app/**`: route entrypoints、route groups、layouts、API routes。route-local components は少数かつ小さく保ちます。

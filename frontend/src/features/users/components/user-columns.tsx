@@ -7,7 +7,7 @@ import type { CurrentUserResponse } from "@/lib/api/backend-client/types";
 import { schemas } from "@/lib/api/generated/api";
 import { type UserRoleValue } from "@/lib/status/constants";
 
-import { DataTableColumnHeader } from "@/features/tasks/components/data-table-column-header";
+import { DataTableColumnHeader } from "@/components/ui/data-table-column-header";
 
 import { EditUserDialog } from "./edit-user-dialog";
 

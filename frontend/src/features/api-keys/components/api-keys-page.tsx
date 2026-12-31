@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 
 import { useRobotQuery } from "@/features/robots";
-import { useRobotSearchOptions } from "@/features/robots/hooks/use-robot-search-options";
+import { useRobotSearchOptions } from "@/features/robots";
 import { usePermission } from "@/features/users";
 
 import { getApiKeyColumns } from "./api-key-columns";

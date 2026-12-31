@@ -28,8 +28,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 
-import { useRobotSearchOptions } from "@/features/robots/hooks/use-robot-search-options";
-import { useMeQuery } from "@/features/users/hooks/use-me-query";
+import { useRobotSearchOptions } from "@/features/robots";
+import { useMeQuery } from "@/features/users";
 
 import { RawKeyDisplayDialog } from "./raw-key-display-dialog";
 import { useCreateApiKeyMutation } from "../hooks/use-create-api-key-mutation";
