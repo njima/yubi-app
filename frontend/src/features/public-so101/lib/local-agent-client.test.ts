@@ -51,3 +51,29 @@ if (normalizeLocalAgentHealth(unsupportedHealth).status !== "unsupported") {
 if (normalizeLocalAgentHealth(unavailableHealth).status !== "unavailable") {
   throw new Error("ok=false health response should be unavailable");
 }
+
+if (
+  normalizeLocalAgentHealth({ ...successfulHealth, ok: "false" }).status !==
+  "unavailable"
+) {
+  throw new Error("non-boolean ok should be unavailable");
+}
+
+const malformedHealth = normalizeLocalAgentHealth({
+  ok: true,
+  name: {},
+  version: 1,
+  robotType: "so101",
+  capabilities: ["health", 1],
+});
+if (
+  malformedHealth.name !== "local-agent" ||
+  malformedHealth.version !== "unknown" ||
+  malformedHealth.capabilities.join() !== "health"
+) {
+  throw new Error("malformed health fields should fall back to safe values");
+}
+
+if (normalizeLocalAgentHealth(null).status !== "unavailable") {
+  throw new Error("non-object health response should be unavailable");
+}

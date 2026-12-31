@@ -16,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -68,6 +68,7 @@ const defaultState: WorkflowState = {
 
 export function PublicSo101Collector() {
   const [state, setState] = useState<WorkflowState>(defaultState);
+  const latestConnectionId = useRef(0);
 
   const canRunChecks = state.agent === "connected";
   const canTeleoperate =
@@ -86,6 +87,7 @@ export function PublicSo101Collector() {
   }, [state]);
 
   async function connectAgent() {
+    const connectionId = ++latestConnectionId.current;
     setState((current) => ({
       ...current,
       agent: "connecting",
@@ -93,6 +95,8 @@ export function PublicSo101Collector() {
     }));
 
     const health = await checkLocalAgentHealth();
+    // Ignore responses that arrive after a reset or a newer connection attempt.
+    if (connectionId !== latestConnectionId.current) return;
     setState((current) => ({
       ...current,
       agent: agentStateFromHealth(health),
@@ -127,6 +131,7 @@ export function PublicSo101Collector() {
   }
 
   function resetWorkflow() {
+    latestConnectionId.current += 1;
     setState(defaultState);
   }
 

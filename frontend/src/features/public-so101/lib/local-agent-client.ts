@@ -45,15 +45,22 @@ export function getLocalAgentBaseUrl() {
   );
 }
 
-export function normalizeLocalAgentHealth(
-  response: LocalAgentHealthResponse
-): LocalAgentHealth {
-  const name = response.name ?? "local-agent";
-  const version = response.version ?? "unknown";
-  const robotType = response.robotType ?? "unknown";
-  const capabilities = response.capabilities ?? [];
+function stringOr(value: unknown, fallback: string) {
+  return typeof value === "string" ? value : fallback;
+}
 
-  if (!response.ok) {
+// The agent is a separate process, so its response shape is not trusted.
+export function normalizeLocalAgentHealth(response: unknown): LocalAgentHealth {
+  const fields: Partial<Record<keyof LocalAgentHealthResponse, unknown>> =
+    typeof response === "object" && response !== null ? response : {};
+  const name = stringOr(fields.name, "local-agent");
+  const version = stringOr(fields.version, "unknown");
+  const robotType = stringOr(fields.robotType, "unknown");
+  const capabilities = Array.isArray(fields.capabilities)
+    ? fields.capabilities.filter((item) => typeof item === "string")
+    : [];
+
+  if (fields.ok !== true) {
     return {
       status: "unavailable",
       name,
@@ -96,6 +103,7 @@ export async function checkLocalAgentHealth({
   try {
     const response = await fetcher(buildLocalAgentUrl(baseUrl, "/health"), {
       method: "GET",
+      cache: "no-store",
       signal: controller.signal,
       headers: {
         Accept: "application/json",
@@ -113,7 +121,7 @@ export async function checkLocalAgentHealth({
       };
     }
 
-    const health = (await response.json()) as LocalAgentHealthResponse;
+    const health: unknown = await response.json();
     return normalizeLocalAgentHealth(health);
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
