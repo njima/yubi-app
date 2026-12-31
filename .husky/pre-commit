@@ -1,5 +1,17 @@
 #!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
+# Activate once per clone: git config core.hooksPath .husky
+set -e
 
-cd frontend
-npx lint-staged
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: Node.js is required for the public repository safety check." >&2
+  exit 1
+fi
+
+if [ -x frontend/node_modules/.bin/lint-staged ]; then
+  (cd frontend && ./node_modules/.bin/lint-staged)
+else
+  echo "pre-commit: skipping lint-staged (run 'npm ci' in frontend/ to enable it)." >&2
+fi
+
+# Keep this last: lint-staged can change and re-stage files.
+node checks/check-public-safety.mjs

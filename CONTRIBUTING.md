@@ -25,13 +25,18 @@ We welcome contributions to improve the platform for robotics data collection an
    make up                 # Intel / Linux
    ```
 
-4. Apply migrations and seed data:
+4. Activate the pre-commit hook (once per clone, requires Node.js):
+   ```bash
+   git config core.hooksPath .husky
+   ```
+
+5. Apply migrations and seed data:
    ```bash
    make migrate
    make seed
    ```
 
-5. Verify everything works:
+6. Verify everything works:
    ```bash
    make be-test    # Backend tests
    make fe-ci      # Frontend checks
@@ -63,8 +68,13 @@ We welcome contributions to improve the platform for robotics data collection an
 
 4. **Commit your changes:**
    ```bash
+   git add -- path/to/changed-file path/to/another-file
+   git diff --cached   # Review everything you are about to publish
    git commit -m "feat: add your descriptive commit message"
    ```
+   - This repository is public. Never commit secrets (private keys, tokens, passwords, `.env` files) or personal information
+   - Stage each file by explicit path. Do not use `git add .`, `git add -A`, `git add <directory>`, or `git commit -a`. The hook cannot detect how files were staged, so this rule is not enforced automatically
+   - The pre-commit hook and CI block common secret formats, `.env` files, and home-directory paths. The hook also requires a GitHub noreply email (`git config user.email`)
    - Use [Conventional Commits](https://www.conventionalcommits.org/) format
    - Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
    - Reference issue numbers when applicable
