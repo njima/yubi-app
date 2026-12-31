@@ -1,6 +1,9 @@
 # Common
 .DS_Store
 .env
+.env.*
+!.env.example
+!.env.sample
 .envrc
 *.log
 *.tmp
@@ -34,8 +37,18 @@ build/
 go.work
 go.work.sum
 
-# TLS
+# TLS and private keys
 *.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
 *.csr
 *.crt
 
@@ -51,16 +64,12 @@ go.work.sum
 # Codex local workspace
 .codex/
 
-# Agent-local instructions
-AGENTS.md
-
 # Local scratch output
 /tmp/
 /output/
 
 # Delve debug binaries
 __debug_bin*
-
 
 backend/tmp
 
